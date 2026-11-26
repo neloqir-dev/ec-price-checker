@@ -1,0 +1,13 @@
+[project]
+name = "ec-price-checker"
+version = "1.0.0"
+description = "競合商品の価格と在庫を毎朝記録し、変動を通知する"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
