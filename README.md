@@ -10,7 +10,7 @@
 
 **https://neloqir-dev.github.io/ec-price-checker/**
 
-> デモ画面のデータは、すべて**架空のサンプル**です。商品名・店舗名・価格は実在のものではありません。
+> 下のスクリーンショットと「出力サンプル」は、説明用の**架空のデータ**です。商品名・店舗名・価格は実在のものではありません。
 
 | パソコン | スマートフォン |
 | --- | --- |
@@ -86,7 +86,6 @@ GitHub の無料の機能だけで動きます。常時動かすサーバーや�
 - **アクセス間隔を空けています。** APIの制限は「1秒に1回まで」ですが、1.5秒以上空けて、1商品につき1回だけ問い合わせます。実行は1日1回です
 - **保存する情報は最小限です。** 価格・在庫の有無・店舗名・商品ページのURLだけを記録し、商品説明や画像は保存しません
 - **クレジットを表示します。** 実データを表示するときは、Yahoo! JAPAN が定める表記を画面の下に表示します
-- **公開デモは架空のデータです。** 実在の店舗の価格履歴は公開していません。毎朝の自動取得は初期状態では止めてあり、APIの利用条件を確認したうえで有効にする設計です
 - 楽天市場のAPIは、規約上の利用目的がこの用途と合わないため、対象にしていません
 
 実際の業務で使う場合は、利用者ご自身のAPI登録と、提供元の利用条件(商用利用の扱いなど)の確認が必要です。
@@ -100,11 +99,10 @@ Python 3.12 以上が必要です。追加のライブラリは不要です。
 ```bash
 git clone https://github.com/neloqir-dev/ec-price-checker.git
 cd ec-price-checker
-PYTHONPATH=src python -m price_checker.main --source sample --dry-run
-python -m http.server 8000 --directory docs
+PYTHONPATH=src python -m price_checker.main --source sample --data-dir trial --dry-run
 ```
 
-ブラウザで http://localhost:8000 を開くと、一覧画面が表示されます。
+架空のデータで処理が一通り動き、`trial` フォルダに履歴のCSVができます。確認が済んだら `trial` フォルダは削除してください。
 
 ### 2. 実際の商品を監視する
 
@@ -122,8 +120,11 @@ python -m http.server 8000 --directory docs
 4. 動かします(`--dry-run` を付けると、通知を送らずに内容だけ確認できます)
 
    ```bash
-   PYTHONPATH=src python -m price_checker.main --source yahoo --dry-run
+   PYTHONPATH=src python -m price_checker.main --dry-run
+   python -m http.server 8000 --directory docs
    ```
+
+   ブラウザで http://localhost:8000 を開くと、一覧画面で結果を確認できます。
 
 ### 3. GitHub上で毎朝動かす
 
@@ -135,12 +136,11 @@ python -m http.server 8000 --directory docs
    | Secret | `SLACK_WEBHOOK_URL` | Slackの通知先(使う場合) |
    | Secret | `DISCORD_WEBHOOK_URL` | Discordの通知先(使う場合) |
    | Variable | `SITE_URL` | 一覧画面のURL(通知に載せる場合) |
-   | Variable | `DAILY_FETCH` | `on` にすると、毎朝の自動取得が始まります |
+
+   `YAHOO_APP_ID` を登録すると、翌朝から自動取得が始まります。未登録の間は、取得を行わずに終了します。
 
 2. Settings → Pages で、公開元を「main ブランチの /docs フォルダ」にします
 3. Actions の「毎朝の価格取得」から「Run workflow」を押すと、すぐに1回動かせます
-
-サンプルデータから実データに切り替えると、サンプルの履歴は自動で消え、実データだけが記録されます。
 
 ### テストの実行
 

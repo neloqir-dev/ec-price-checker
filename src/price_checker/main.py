@@ -1,8 +1,8 @@
 """毎朝の処理の入口:取得 → 履歴に保存 → 変動を通知。
 
 使い方:
-    python -m price_checker.main --source sample   # APIキーなしで試す
-    python -m price_checker.main --source yahoo    # Yahoo!ショッピングAPIから取得
+    python -m price_checker.main                   # Yahoo!ショッピングAPIから取得
+    python -m price_checker.main --source sample --data-dir /tmp/trial --dry-run   # APIキーなしで試す
 """
 
 from __future__ import annotations
@@ -171,7 +171,7 @@ def run(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="競合価格チェッカー")
-    parser.add_argument("--source", choices=["yahoo", "sample"], default="sample")
+    parser.add_argument("--source", choices=["yahoo", "sample"], default="yahoo")
     parser.add_argument("--config", default="config/products.toml")
     parser.add_argument("--data-dir", default="docs/data")
     parser.add_argument("--date", help="記録する日付(YYYY-MM-DD)。省略時は今日(日本時間)")

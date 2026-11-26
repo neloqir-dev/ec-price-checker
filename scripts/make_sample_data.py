@@ -1,4 +1,4 @@
-"""架空のサンプル履歴(90日分)を作り、sample/ と docs/data/ に置く。
+"""READMEに載せる架空のサンプル履歴(90日分)を作り、sample/ に置く。
 
 使い方:
     PYTHONPATH=src python scripts/make_sample_data.py --end 2026-11-27
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -50,10 +49,6 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    data_dir = ROOT / "docs" / "data"
-    data_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("history.csv", "meta.json"):
-        shutil.copyfile(sample_dir / name, data_dir / name)
     print(f"{len(history)}行のサンプル履歴を作成しました")
 
 

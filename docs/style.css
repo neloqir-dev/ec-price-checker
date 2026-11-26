@@ -297,3 +297,5 @@ a:focus-visible {
 
 .site-footer p { margin: 0 0 6px; }
 .site-footer a { color: inherit; }
+
+[hidden] { display: none !important; }

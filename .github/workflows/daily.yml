@@ -15,29 +15,41 @@ concurrency:
 
 jobs:
   fetch:
-    # 定期実行は、リポジトリの変数 DAILY_FETCH を on にしたときだけ動く。
-    # 「Run workflow」ボタンからの手動実行は、いつでも動く。
-    if: github.event_name == 'workflow_dispatch' || vars.DAILY_FETCH == 'on'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: 設定を確認する
+        id: check
+        env:
+          YAHOO_APP_ID: ${{ secrets.YAHOO_APP_ID }}
+        run: |
+          if [ -z "$YAHOO_APP_ID" ]; then
+            echo "::warning::YAHOO_APP_ID が未登録のため、取得を行いません(Settings → Secrets で登録してください)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
       - uses: actions/setup-python@v5
+        if: steps.check.outputs.ready == 'true'
         with:
           python-version: "3.12"
 
       - name: 価格と在庫を取得して通知する
+        if: steps.check.outputs.ready == 'true'
         env:
           PYTHONPATH: src
           YAHOO_APP_ID: ${{ secrets.YAHOO_APP_ID }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SITE_URL: ${{ vars.SITE_URL }}
-        run: python -m price_checker.main --source yahoo
+        run: python -m price_checker.main
 
       - name: 履歴を保存する
         # 一部の商品で失敗しても、取得できた分は保存する
-        if: always()
+        if: always() && steps.check.outputs.ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

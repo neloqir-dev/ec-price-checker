@@ -284,6 +284,7 @@
 
   Promise.all([
     fetch("data/history.csv", { cache: "no-cache" }).then(function (r) {
+      if (r.status === 404) return "";
       if (!r.ok) throw new Error("history.csv: " + r.status);
       return r.text();
     }),
@@ -294,6 +295,12 @@
     state.products = groupByProduct(toRecords(results[0])).sort(function (a, b) {
       return moved(a) - moved(b);
     });
+    if (!state.products.length) {
+      document.getElementById("updated").textContent = "";
+      document.getElementById("no-data").hidden = false;
+      document.querySelectorAll(".tiles, .controls, .legend").forEach(function (node) { node.hidden = true; });
+      return;
+    }
     renderSummary(results[1]);
     bindControls();
     render();
