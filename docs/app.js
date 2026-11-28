@@ -112,6 +112,7 @@
     var card = el("article", "card");
 
     var head = el("div", "card-head");
+    if (product.demo) card.classList.add("is-demo");
     head.appendChild(el("h2", "", product.name));
     head.appendChild(el("span", "badge " + (product.latest.inStock ? "badge-in" : "badge-out"),
       product.latest.inStock ? "在庫あり" : "在庫切れ"));
@@ -266,10 +267,10 @@
   }
 
   function bindControls() {
-    document.querySelectorAll(".chip").forEach(function (chip) {
+    document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
       chip.addEventListener("click", function () {
         state.filter = chip.dataset.filter;
-        document.querySelectorAll(".chip").forEach(function (other) {
+        document.querySelectorAll(".chip[data-filter]").forEach(function (other) {
           other.setAttribute("aria-pressed", String(other === chip));
         });
         render();
@@ -304,6 +305,39 @@
     renderSummary(results[1]);
     bindControls();
     render();
+
+    // デモ用:画面の中だけで商品を1つ足す(架空の価格を作る。どこにも通信しない)
+    window.PriceApp = {
+      products: function () { return state.products; },
+      addDemoProduct: function (name) {
+        var seed = 0;
+        for (var i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 100000;
+        var random = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+        var last = state.products[0].latest.date;
+        var price = Math.round((1200 + random() * 7000) / 10) * 10;
+        var records = [];
+        for (var back = 29; back >= 0; back--) {
+          var d = new Date(last + "T00:00:00Z");
+          d.setUTCDate(d.getUTCDate() - back);
+          if (random() < 0.22) price = Math.max(300, Math.round(price * (1 + (random() - 0.55) * 0.08) / 10) * 10);
+          records.push({
+            date: d.toISOString().slice(0, 10), id: "demo-" + Date.now(), name: name,
+            price: price, inStock: random() > 0.06, shop: "デモ用の架空データ", url: ""
+          });
+        }
+        var product = groupByProduct(records)[0];
+        product.demo = true;
+        state.products.unshift(product);
+        state.filter = "all";
+        document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
+          chip.setAttribute("aria-pressed", String(chip.dataset.filter === "all"));
+        });
+        renderSummary(results[1]);
+        render();
+        return product;
+      }
+    };
+    document.dispatchEvent(new CustomEvent("app:ready"));
   }).catch(function (error) {
     console.error(error);
     document.getElementById("updated").textContent = "";

@@ -6,14 +6,19 @@
   <title>競合価格チェッカー</title>
   <meta name="description" content="競合商品の価格と在庫を毎朝記録し、推移をグラフで確認できる一覧画面です。">
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap">
+  <header class="board">
+    <div class="wrap board-top">
       <h1>競合価格チェッカー</h1>
       <p class="updated" id="updated">読み込み中…</p>
     </div>
+    <div class="ticker" id="ticker" aria-hidden="true"><div class="ticker-track" id="ticker-track"></div></div>
   </header>
 
   <main class="wrap">
@@ -27,6 +32,22 @@
     <p class="banner banner-warn" id="load-error" hidden>
       データを読み込めませんでした。時間をおいて再読み込みしてください。
     </p>
+
+    <section class="adder" id="adder" aria-labelledby="adder-title" hidden>
+      <h2 id="adder-title">見張りたい商品を足してみる</h2>
+      <form id="adder-form" class="adder-form">
+        <label class="sr-only" for="adder-input">商品ページのURL、または商品名</label>
+        <input id="adder-input" type="text" autocomplete="off" placeholder="商品ページのURL、または商品名を入力">
+        <button type="submit" class="adder-button">監視に追加</button>
+      </form>
+      <p class="adder-note">これはデモです。入力した先には実際にはアクセスせず、架空の価格で動きを再現します。</p>
+      <ol class="steps" id="adder-steps" hidden>
+        <li>商品を確認</li>
+        <li>価格と在庫を取得</li>
+        <li>履歴に記録</li>
+        <li>毎朝の見張りに追加</li>
+      </ol>
+    </section>
 
     <section class="tiles" aria-label="今日のまとめ">
       <div class="tile"><span class="tile-label">監視中の商品</span><span class="tile-value" id="tile-total">–</span></div>
@@ -70,5 +91,6 @@
           integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC"
           crossorigin="anonymous"></script>
   <script src="app.js"></script>
+  <script src="demo.js"></script>
 </body>
 </html>
