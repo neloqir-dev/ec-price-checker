@@ -72,3 +72,54 @@ def test_missing_app_id_fails_without_touching_data(tmp_path, monkeypatch):
     code = app.main(["--source", "yahoo", "--data-dir", str(tmp_path / "data"), "--dry-run"])
     assert code == 1
     assert not (tmp_path / "data" / "history.csv").exists()
+
+
+def capture_sheet(monkeypatch, response=None, error=None):
+    """スプレッドシートへの送信を横取りして、送られた内容を集める。"""
+    sent = []
+
+    def post_json(url, payload):
+        sent.append((url, payload))
+        if error:
+            raise error
+        return response or {"ok": True}
+
+    monkeypatch.setenv("SHEETS_WEBHOOK_URL", "https://script.example/exec")
+    monkeypatch.setenv("SHEETS_TOKEN", "TOKEN")
+    monkeypatch.delenv("SLACK_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
+    monkeypatch.setattr(app.sheets, "http_post_json", post_json)
+    monkeypatch.setattr("price_checker.retry.time.sleep", lambda _: None)
+    return sent
+
+
+def test_history_is_pushed_to_the_spreadsheet_when_configured(tmp_path, monkeypatch):
+    sent = capture_sheet(monkeypatch)
+    for day in ("2026-01-01", "2026-01-02"):
+        assert app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", day]) == 0
+
+    url, payload = sent[-1]
+    assert (url, payload["token"]) == ("https://script.example/exec", "TOKEN")
+    latest, history = payload["tabs"]
+    assert latest["name"] == "最新の価格"
+    assert latest["rows"][0] == ["商品名", "価格", "前回比", "在庫", "店舗名", "記録日", "商品URL"]
+    assert len(latest["rows"]) == 1 + 6
+    assert all(isinstance(row[1], int) and row[5] == "2026-01-02" for row in latest["rows"][1:])  # 価格は数のまま送る
+    assert history["name"] == "価格の履歴"
+    assert len(history["rows"]) == 1 + 12  # 毎回、全期間をまとめて送る(重複しない)
+
+
+def test_spreadsheet_is_not_touched_without_settings_or_on_dry_run(tmp_path, monkeypatch):
+    sent = capture_sheet(monkeypatch)
+    app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", "2026-01-01", "--dry-run"])
+    assert sent == []
+    monkeypatch.delenv("SHEETS_WEBHOOK_URL")
+    app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", "2026-01-02"])
+    assert sent == []
+
+
+def test_spreadsheet_failure_is_logged_but_history_is_still_saved(tmp_path, monkeypatch):
+    capture_sheet(monkeypatch, response={"ok": False, "error": "unauthorized"})
+    assert app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", "2026-01-01"]) == 1
+    assert len(read_history(tmp_path / "history.csv")) == 6
+    assert "送信失敗: スプレッドシート" in (tmp_path / "run_log.csv").read_text(encoding="utf-8-sig")

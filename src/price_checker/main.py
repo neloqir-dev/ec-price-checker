@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import notify, sample_source, yahoo
+from . import notify, sample_source, sheets, yahoo
 from .config import Product, load_products
 from .history import Record, detect_changes, merge, previous_record, read_history, write_history
 from .retry import describe_error
@@ -101,6 +101,28 @@ def collect(
     return records, failures
 
 
+def sheet_tabs(records: list[Record]) -> list[dict]:
+    """スプレッドシートに書き出す内容:商品ごとの最新の状況と、全期間の履歴。"""
+    ordered = sorted(records, key=lambda r: (r.date, r.product_id))
+    stock = lambda r: "あり" if r.in_stock else "なし"  # noqa: E731
+    latest = []
+    for product_id in dict.fromkeys(r.product_id for r in ordered):
+        own = [r for r in ordered if r.product_id == product_id]
+        last, before = own[-1], own[-2] if len(own) > 1 else None
+        latest.append([
+            last.product_name, last.price, last.price - before.price if before else "",
+            stock(last), last.shop_name, last.date, last.url,
+        ])
+    return [
+        sheets.tab("最新の価格", ["商品名", "価格", "前回比", "在庫", "店舗名", "記録日", "商品URL"], latest),
+        sheets.tab(
+            "価格の履歴",
+            ["日付", "商品名", "価格", "在庫", "店舗名", "商品URL"],
+            [[r.date, r.product_name, r.price, stock(r), r.shop_name, r.url] for r in ordered],
+        ),
+    ]
+
+
 def run(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir)
     history_path = data_dir / "history.csv"
@@ -130,7 +152,8 @@ def run(args: argparse.Namespace) -> int:
     records, failures = collect(products, args.source, date, history, app_id=app_id)
     changes = detect_changes(history, records)
 
-    write_history(history_path, merge(history, records))
+    all_records = merge(history, records)
+    write_history(history_path, all_records)
     meta_path.write_text(
         json.dumps(
             {
@@ -154,6 +177,10 @@ def run(args: argparse.Namespace) -> int:
     elif message:
         notify_failed = notify.send(message, slack_url=slack_url, discord_url=discord_url)
 
+    # スプレッドシートへの書き出し(設定してある場合だけ)。確認のみの実行では送らない
+    if not args.dry_run and sheets.push_if_configured(sheet_tabs(all_records)):
+        notify_failed.append("スプレッドシート")
+
     append_run_log(
         data_dir / "run_log.csv",
         {
@@ -162,7 +189,7 @@ def run(args: argparse.Namespace) -> int:
             "成功": str(len(records)),
             "失敗": str(len(failures)),
             "変動": str(len(changes)),
-            "メモ": "通知失敗: " + "・".join(notify_failed) if notify_failed else "",
+            "メモ": "送信失敗: " + "・".join(notify_failed) if notify_failed else "",
         },
     )
     log.info("完了: 成功 %s件 / 失敗 %s件 / 変動 %s件", len(records), len(failures), len(changes))
