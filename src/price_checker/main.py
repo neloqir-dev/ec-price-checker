@@ -66,8 +66,12 @@ def collect(
     app_id: str = "",
     sleep=None,
     fetch_offer=None,
+    shops: dict[str, list[dict]] | None = None,
 ) -> tuple[list[Record], list[tuple[str, str]]]:
-    """全商品を1件ずつ取得する。1商品の失敗で全体は止めず、失敗した商品は一覧にして返す。"""
+    """全商品を1件ずつ取得する。1商品の失敗で全体は止めず、失敗した商品は一覧にして返す。
+
+    shops を渡すと、商品ごとの「店舗別の価格」をそこに入れる(画面の比較表に使う)。
+    """
     sleep = sleep or time.sleep
     fetch_offer = fetch_offer or yahoo.fetch_offer
     records: list[Record] = []
@@ -93,12 +97,33 @@ def collect(
                     url=offer.url,
                 )
             )
+            if shops is not None:
+                shops[product.id] = [
+                    {"shop": o.shop_name, "price": o.price, "in_stock": o.in_stock, "url": o.url}
+                    for o in (offer.others or (offer,))
+                ]
             log.info("取得: %s %s円 在庫%s", product.name, offer.price, "あり" if offer.in_stock else "なし")
         except Exception as error:  # noqa: BLE001 - 失敗は記録して次の商品へ進む
             reason = str(error) if isinstance(error, yahoo.NoOfferError) else describe_error(error)
             log.error("取得失敗: %s(%s)", product.name, reason)
             failures.append((product.name, reason))
     return records, failures
+
+
+def write_shops(path: Path, date: str, shops: dict[str, list[dict]]) -> None:
+    """その日の「店舗別の価格」を保存する。取得できなかった商品は、前回の内容を残す。"""
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8")).get("products", {})
+    except (OSError, ValueError):
+        previous = {}
+    merged = {
+        product_id: {"date": entry.get("date", ""), "shops": entry.get("shops", [])}
+        for product_id, entry in previous.items()
+        if isinstance(entry, dict)
+    }
+    for product_id, entries in shops.items():
+        merged[product_id] = {"date": date, "shops": entries}
+    path.write_text(json.dumps({"products": merged}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def sheet_tabs(records: list[Record]) -> list[dict]:
@@ -148,9 +173,12 @@ def run(args: argparse.Namespace) -> int:
         # サンプルデータと実データを混ぜない。取得元を切り替えたら履歴は取り直す
         log.info("取得元が変わったため、これまでの履歴を使わず新しく記録します")
         history = []
+        (data_dir / "shops.json").unlink(missing_ok=True)
 
-    records, failures = collect(products, args.source, date, history, app_id=app_id)
+    shops: dict[str, list[dict]] = {}
+    records, failures = collect(products, args.source, date, history, app_id=app_id, shops=shops)
     changes = detect_changes(history, records)
+    write_shops(data_dir / "shops.json", date, shops)
 
     all_records = merge(history, records)
     write_history(history_path, all_records)

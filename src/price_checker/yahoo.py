@@ -18,6 +18,7 @@ from .retry import call_with_retry
 ENDPOINT = "https://shopping.yahooapis.jp/ShoppingWebService/V3/itemSearch"
 USER_AGENT = "ec-price-checker/1.0"
 RESULTS_PER_REQUEST = 20
+SHOPS_TO_KEEP = 5  # 店舗ごとの比較に残す件数
 
 
 class NoOfferError(LookupError):
@@ -30,6 +31,8 @@ class Offer:
     in_stock: bool
     shop_name: str
     url: str
+    # 同じ検索で見つかった、ほかの店舗も含む一覧(安い順)。店舗ごとの比較に使う
+    others: tuple["Offer", ...] = ()
 
 
 def build_params(product: Product, app_id: str) -> dict[str, str]:
@@ -58,13 +61,28 @@ def pick_offer(hits: list[dict]) -> Offer:
         raise NoOfferError("該当する商品が見つかりませんでした")
     in_stock = [h for h in candidates if h.get("inStock")]
     best = min(in_stock or candidates, key=lambda h: h["price"])
-    seller = best.get("seller") or {}
+    chosen = _to_offer(best)
+    return Offer(chosen.price, chosen.in_stock, chosen.shop_name, chosen.url, others=shop_offers(candidates))
+
+
+def _to_offer(hit: dict) -> Offer:
+    seller = hit.get("seller") or {}
     return Offer(
-        price=best["price"],
-        in_stock=bool(best.get("inStock")),
+        price=hit["price"],
+        in_stock=bool(hit.get("inStock")),
         shop_name=str(seller.get("name") or ""),
-        url=str(best.get("url") or ""),
+        url=str(hit.get("url") or ""),
     )
+
+
+def shop_offers(candidates: list[dict], limit: int = SHOPS_TO_KEEP) -> tuple[Offer, ...]:
+    """店舗ごとに、いちばん安い1件を残す。在庫ありを先に、その中で安い順に並べる。"""
+    by_shop: dict[str, Offer] = {}
+    for hit in sorted(candidates, key=lambda h: (not h.get("inStock"), h["price"])):
+        offer = _to_offer(hit)
+        if offer.shop_name and offer.shop_name not in by_shop:
+            by_shop[offer.shop_name] = offer
+    return tuple(list(by_shop.values())[:limit])
 
 
 def http_get_json(url: str, timeout: float = 20.0) -> dict:

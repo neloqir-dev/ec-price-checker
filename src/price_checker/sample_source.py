@@ -21,7 +21,7 @@ CATALOG: list[tuple[Product, int]] = [
     (Product(id="laundry-detergent-refill", name="【サンプル】洗濯洗剤 詰め替え 大容量", keyword="sample"), 1280),
     (Product(id="dog-food-3kg", name="【サンプル】ドッグフード チキン 3kg", keyword="sample"), 4580),
 ]
-SHOPS = ["サンプル商店A", "サンプル商店B", "サンプル商店C"]
+SHOPS = ["サンプル商店A", "サンプル商店B", "サンプル商店C", "サンプル商店D"]
 
 PRICE_CHANGE_RATE = 0.14  # 1日に価格が動く確率
 STOCK_OUT_RATE = 0.03  # 在庫ありの日に在庫切れになる確率
@@ -44,7 +44,7 @@ def next_offer(product: Product, date: str, previous: Record | None) -> Offer:
     rng = random.Random(f"{product.id}:{date}")
     base = _base_price(product.id)
     if previous is None:
-        return Offer(price=base, in_stock=True, shop_name=rng.choice(SHOPS), url="")
+        return _with_other_shops(Offer(price=base, in_stock=True, shop_name=rng.choice(SHOPS), url=""), rng)
 
     price = previous.price
     shop = previous.shop_name or SHOPS[0]
@@ -61,4 +61,17 @@ def next_offer(product: Product, date: str, previous: Record | None) -> Offer:
         highest = round(base * 1.15 / 10) * 10
         price = min(max(candidate, lowest), highest)
         shop = rng.choice(SHOPS)
-    return Offer(price=price, in_stock=in_stock, shop_name=shop, url="")
+    return _with_other_shops(Offer(price=price, in_stock=in_stock, shop_name=shop, url=""), rng)
+
+
+def _with_other_shops(best: Offer, rng: random.Random) -> Offer:
+    """最安の店のほかに、少し高い値段の店を足す。全店で在庫切れの日は、どの店も在庫切れにする。"""
+    others = [best]
+    for shop in SHOPS:
+        if shop == best.shop_name:
+            continue
+        price = round(best.price * (1 + rng.choice([0.01, 0.02, 0.03, 0.05, 0.08])) / 10) * 10
+        in_stock = best.in_stock and rng.random() > 0.2
+        others.append(Offer(price=max(price, best.price + 10), in_stock=in_stock, shop_name=shop, url=""))
+    others.sort(key=lambda o: (not o.in_stock, o.price))
+    return Offer(best.price, best.in_stock, best.shop_name, best.url, others=tuple(others))

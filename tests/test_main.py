@@ -123,3 +123,30 @@ def test_spreadsheet_failure_is_logged_but_history_is_still_saved(tmp_path, monk
     assert app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", "2026-01-01"]) == 1
     assert len(read_history(tmp_path / "history.csv")) == 6
     assert "送信失敗: スプレッドシート" in (tmp_path / "run_log.csv").read_text(encoding="utf-8-sig")
+
+
+def test_shop_prices_are_saved_and_match_the_recorded_price(tmp_path):
+    import json
+
+    from price_checker.history import read_history
+
+    assert app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", "2026-01-01", "--dry-run"]) == 0
+    assert app.main(["--source", "sample", "--data-dir", str(tmp_path), "--date", "2026-01-02", "--dry-run"]) == 0
+    shops = json.loads((tmp_path / "shops.json").read_text(encoding="utf-8"))["products"]
+    latest = {r.product_id: r for r in read_history(tmp_path / "history.csv") if r.date == "2026-01-02"}
+    assert set(shops) == set(latest)
+    for product_id, entry in shops.items():
+        assert entry["date"] == "2026-01-02"
+        assert len(entry["shops"]) >= 2
+        best = entry["shops"][0]
+        assert (best["price"], best["shop"]) == (latest[product_id].price, latest[product_id].shop_name)
+        assert all(shop["price"] >= best["price"] for shop in entry["shops"] if shop["in_stock"] == best["in_stock"])
+
+
+def test_shop_prices_of_a_failed_product_keep_the_previous_ones(tmp_path):
+    import json
+
+    app.write_shops(tmp_path / "shops.json", "2026-01-01", {"a": [{"shop": "A店", "price": 100, "in_stock": True, "url": ""}]})
+    app.write_shops(tmp_path / "shops.json", "2026-01-02", {"b": [{"shop": "B店", "price": 200, "in_stock": True, "url": ""}]})
+    products = json.loads((tmp_path / "shops.json").read_text(encoding="utf-8"))["products"]
+    assert products["a"]["date"] == "2026-01-01" and products["b"]["date"] == "2026-01-02"

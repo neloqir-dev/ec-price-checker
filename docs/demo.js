@@ -75,10 +75,10 @@
       runSteps(function () {
         window.PriceApp.addDemoProduct(name);
         buildTicker();
-        var card = document.querySelector("#cards .card");
-        if (card) {
-          card.classList.add("is-new");
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
+        var row = document.querySelector("#rows .row.is-selected");
+        if (row) {
+          row.classList.add("is-new");
+          row.scrollIntoView({ behavior: "smooth", block: "center" });
         }
         input.value = "";
         button.disabled = false;

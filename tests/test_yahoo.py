@@ -110,3 +110,20 @@ def test_retry_does_not_repeat_client_errors():
 def test_error_description_never_contains_the_url():
     assert describe_error(http_error(403)) == "HTTP 403"
     assert "SECRET" not in describe_error(urllib.error.URLError("timed out"))
+
+
+def test_other_shops_keep_one_offer_per_shop_with_in_stock_first():
+    from price_checker.yahoo import shop_offers
+
+    hits = [
+        {"price": 900, "inStock": False, "seller": {"name": "A店"}, "url": "https://a.example/1"},
+        {"price": 1000, "inStock": True, "seller": {"name": "B店"}, "url": "https://b.example/1"},
+        {"price": 1100, "inStock": True, "seller": {"name": "B店"}, "url": "https://b.example/2"},
+        {"price": 1200, "inStock": True, "seller": {"name": "C店"}, "url": "https://c.example/1"},
+    ]
+    offers = shop_offers(hits)
+    assert [(o.shop_name, o.price, o.in_stock) for o in offers] == [
+        ("B店", 1000, True), ("C店", 1200, True), ("A店", 900, False),
+    ]
+    assert pick_offer(hits).others == offers
+    assert pick_offer(hits).shop_name == "B店"  # 記録する1件は、在庫ありの最安

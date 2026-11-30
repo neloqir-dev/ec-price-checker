@@ -1,0 +1,178 @@
+{
+  "products": {
+    "coffee-beans-1kg": {
+      "date": "2026-11-30",
+      "shops": [
+        {
+          "shop": "サンプル商店D",
+          "price": 2550,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店B",
+          "price": 2680,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店C",
+          "price": 2680,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店A",
+          "price": 2630,
+          "in_stock": false,
+          "url": ""
+        }
+      ]
+    },
+    "protein-vanilla-1kg": {
+      "date": "2026-11-30",
+      "shops": [
+        {
+          "shop": "サンプル商店C",
+          "price": 3800,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店A",
+          "price": 3910,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店B",
+          "price": 3910,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店D",
+          "price": 3910,
+          "in_stock": true,
+          "url": ""
+        }
+      ]
+    },
+    "wireless-earphones": {
+      "date": "2026-11-30",
+      "shops": [
+        {
+          "shop": "サンプル商店C",
+          "price": 5780,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店D",
+          "price": 5840,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店A",
+          "price": 5950,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店B",
+          "price": 5840,
+          "in_stock": false,
+          "url": ""
+        }
+      ]
+    },
+    "mobile-battery-10000": {
+      "date": "2026-11-30",
+      "shops": [
+        {
+          "shop": "サンプル商店C",
+          "price": 2940,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店D",
+          "price": 2970,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店A",
+          "price": 3030,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店B",
+          "price": 3030,
+          "in_stock": false,
+          "url": ""
+        }
+      ]
+    },
+    "laundry-detergent-refill": {
+      "date": "2026-11-30",
+      "shops": [
+        {
+          "shop": "サンプル商店C",
+          "price": 1060,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店B",
+          "price": 1070,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店A",
+          "price": 1080,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店D",
+          "price": 1140,
+          "in_stock": true,
+          "url": ""
+        }
+      ]
+    },
+    "dog-food-3kg": {
+      "date": "2026-11-30",
+      "shops": [
+        {
+          "shop": "サンプル商店D",
+          "price": 4260,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店B",
+          "price": 4300,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店C",
+          "price": 4300,
+          "in_stock": true,
+          "url": ""
+        },
+        {
+          "shop": "サンプル商店A",
+          "price": 4390,
+          "in_stock": true,
+          "url": ""
+        }
+      ]
+    }
+  }
+}

@@ -4,13 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>競合価格チェッカー</title>
-  <meta name="description" content="競合商品の価格と在庫を毎朝記録し、推移をグラフで確認できる一覧画面です。">
-  <link rel="icon" href="data:,">
+  <meta name="description" content="競合商品の価格と在庫を毎朝記録し、推移と店舗ごとの価格を確認できる一覧画面です。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314213d'/%3E%3Ccircle cx='10' cy='10' r='3' fill='%23fca311'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
   <header class="board">
@@ -49,47 +48,103 @@
       </ol>
     </section>
 
-    <section class="tiles" aria-label="今日のまとめ">
-      <div class="tile"><span class="tile-label">監視中の商品</span><span class="tile-value" id="tile-total">–</span></div>
-      <div class="tile"><span class="tile-label">前回から変動</span><span class="tile-value" id="tile-changed">–</span></div>
-      <div class="tile"><span class="tile-label">在庫切れ</span><span class="tile-value" id="tile-out">–</span></div>
-    </section>
-
-    <section class="controls" aria-label="表示の切り替え">
-      <div class="chips" role="group" aria-label="商品のしぼり込み">
-        <button type="button" class="chip" data-filter="all" aria-pressed="true">すべて</button>
-        <button type="button" class="chip" data-filter="changed" aria-pressed="false">変動あり</button>
-        <button type="button" class="chip" data-filter="out" aria-pressed="false">在庫切れ</button>
-      </div>
-      <div class="controls-right">
-        <label class="period">
-          <span>期間</span>
-          <select id="period">
-            <option value="30">30日</option>
-            <option value="90" selected>90日</option>
-            <option value="0">すべて</option>
+    <div id="workspace" hidden>
+      <section class="toolbar" aria-label="商品をさがす">
+        <div class="search">
+          <label class="sr-only" for="search">商品名か店舗名でさがす</label>
+          <input id="search" type="search" placeholder="商品名か店舗名でさがす" autocomplete="off">
+        </div>
+        <div class="chips" role="group" aria-label="商品のしぼり込み" id="chips">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">すべて<span class="chip-count" id="count-all"></span></button>
+          <button type="button" class="chip" data-filter="down" aria-pressed="false">値下がり<span class="chip-count" id="count-down"></span></button>
+          <button type="button" class="chip" data-filter="up" aria-pressed="false">値上がり<span class="chip-count" id="count-up"></span></button>
+          <button type="button" class="chip" data-filter="out" aria-pressed="false">在庫切れ<span class="chip-count" id="count-out"></span></button>
+        </div>
+        <label class="sort">
+          <span>並べ方</span>
+          <select id="sort">
+            <option value="moved" selected>動きのあった順</option>
+            <option value="drop">値下がりの大きい順</option>
+            <option value="cheap">価格の安い順</option>
+            <option value="name">商品名の順</option>
           </select>
         </label>
         <a class="button" href="data/history.csv" download="price-history.csv">履歴をCSVで保存</a>
+      </section>
+
+      <div class="split">
+        <section class="list" aria-labelledby="list-title">
+          <h2 class="sr-only" id="list-title">商品の一覧</h2>
+          <div class="list-head" aria-hidden="true">
+            <span>商品</span><span>いまの最安</span><span>前回から</span><span id="range-head">90日の幅</span><span>在庫</span>
+          </div>
+          <ul class="rows" id="rows"></ul>
+          <p class="empty" id="empty" hidden>当てはまる商品はありません。さがす言葉か、しぼり込みを変えてください。</p>
+          <p class="legend">「いまの最安」は、在庫がある店の中でいちばん安い値段です。幅の棒は、期間内の最安(左)から最高(右)までで、点がいまの値段です。</p>
+        </section>
+
+        <section class="detail" id="detail" aria-live="polite" aria-labelledby="detail-name" hidden>
+          <header class="detail-head">
+            <h2 id="detail-name"></h2>
+            <span class="badge" id="detail-stock"></span>
+          </header>
+
+          <div class="tag-row">
+            <p class="tag"><span class="tag-label">いまの最安</span><span class="tag-price" id="detail-price"></span></p>
+            <p class="detail-delta" id="detail-delta"></p>
+          </div>
+
+          <div class="period" role="group" aria-label="グラフの期間">
+            <button type="button" data-period="30" aria-pressed="false">30日</button>
+            <button type="button" data-period="90" aria-pressed="true">90日</button>
+            <button type="button" data-period="0" aria-pressed="false">すべて</button>
+          </div>
+          <div class="chart-box"><canvas id="chart" role="img"></canvas></div>
+          <p class="chart-note">階段の線が価格、点線は在庫切れの日、横の破線は期間内の最安です。グラフに触れると、その日の値段が出ます。</p>
+
+          <dl class="stats" id="stats"></dl>
+
+          <h3>店舗ごとの価格</h3>
+          <div class="table-wrap">
+            <table class="shops">
+              <thead><tr><th scope="col">店舗</th><th scope="col">価格</th><th scope="col">最安との差</th><th scope="col">在庫</th></tr></thead>
+              <tbody id="shops"></tbody>
+            </table>
+          </div>
+          <p class="table-note" id="shops-note"></p>
+
+          <h3>価格が動いた日</h3>
+          <div class="table-wrap">
+            <table class="days">
+              <thead><tr><th scope="col">日付</th><th scope="col">価格</th><th scope="col">前の日から</th><th scope="col">在庫</th></tr></thead>
+              <tbody id="days"></tbody>
+            </table>
+          </div>
+          <button type="button" class="more" id="days-more" hidden>もっと前の日も見る</button>
+
+          <h3>通知</h3>
+          <p class="notify-rule">価格か在庫が変わった朝だけ、SlackかDiscordに届きます。変わらなかった日は届きません。</p>
+          <pre class="notify-sample" id="notify-sample"></pre>
+          <p class="table-note" id="notify-note"></p>
+
+          <p class="detail-link" id="detail-link" hidden></p>
+        </section>
       </div>
-    </section>
-
-    <section id="cards" class="cards" aria-live="polite"></section>
-    <p class="empty" id="empty" hidden>当てはまる商品はありません。</p>
-
-    <p class="legend">グラフは「在庫がある中での最安値」の推移です。点線と白抜きの点は在庫切れの日を表します。</p>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
       <p id="credit"></p>
-      <p>価格と在庫は1日1回、朝に記録したものです。最新の情報は各店舗のページでご確認ください。</p>
+      <p>価格と在庫は1日1回、朝に記録したものです。送料は含みません。最新の情報は各店舗のページでご確認ください。</p>
     </div>
   </footer>
 
+  <noscript><p class="banner">この画面は、JavaScriptを有効にすると表示されます。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
           integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC"
           crossorigin="anonymous"></script>
+  <script src="logic.js"></script>
   <script src="app.js"></script>
   <script src="demo.js"></script>
 </body>

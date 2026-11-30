@@ -14,7 +14,7 @@ from pathlib import Path
 
 from price_checker import sample_source
 from price_checker.history import Record, merge, write_history
-from price_checker.main import collect
+from price_checker.main import collect, write_shops
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = 90
@@ -29,7 +29,8 @@ def main() -> None:
     history: list[Record] = []
     for offset in range(DAYS - 1, -1, -1):
         day = (end - timedelta(days=offset)).isoformat()
-        records, _ = collect(sample_source.products(), "sample", day, history)
+        shops: dict[str, list[dict]] = {}
+        records, _ = collect(sample_source.products(), "sample", day, history, shops=shops)
         history = merge(history, records)
 
     sample_dir = ROOT / "sample"
@@ -50,9 +51,12 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    (sample_dir / "shops.json").unlink(missing_ok=True)
+    write_shops(sample_dir / "shops.json", end.isoformat(), shops)
+
     data_dir = ROOT / "docs" / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("history.csv", "meta.json"):
+    for name in ("history.csv", "meta.json", "shops.json"):
         shutil.copyfile(sample_dir / name, data_dir / name)
     print(f"{len(history)}行のサンプル履歴を作成しました")
 
