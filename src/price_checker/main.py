@@ -150,6 +150,7 @@ def sheet_tabs(records: list[Record]) -> list[dict]:
 
 def run(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)
     history_path = data_dir / "history.csv"
     meta_path = data_dir / "meta.json"
     now = datetime.now(JST)

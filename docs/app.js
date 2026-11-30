@@ -217,7 +217,7 @@
       shopsBody.appendChild(none);
     }
     $("shops-note").textContent = shopRows.length
-      ? shortDate(entry.date) + " の朝に取得。安い順に、店舗ごとに1件ずつ(最大5店)。在庫切れの店は、差を計算していません。"
+      ? shortDate(entry.date) + " の朝に取得。在庫のある店を先に、安い順に、店舗ごとに1件ずつ(最大5店)。在庫切れの店は、差を計算していません。"
       : "";
 
     // 価格が動いた日
@@ -328,13 +328,13 @@
           x: {
             grid: { display: false },
             border: { color: line },
-            ticks: { color: muted, maxTicksLimit: 6, maxRotation: 0, font: { size: 11 } }
+            ticks: { color: muted, maxTicksLimit: 6, maxRotation: 0, font: { size: 12 } }
           },
           y: {
             grace: "12%",
             grid: { color: line },
             border: { display: false },
-            ticks: { color: muted, maxTicksLimit: 5, font: { size: 11 }, callback: function (v) { return num(v); } }
+            ticks: { color: muted, maxTicksLimit: 5, font: { size: 12 }, callback: function (v) { return num(v); } }
           }
         }
       }

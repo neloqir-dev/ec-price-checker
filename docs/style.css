@@ -229,7 +229,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 /* 前回からの動き。色だけに頼らず、矢印と数字でも伝える */
 .delta { font-size: 0.8125rem; text-align: right; white-space: nowrap; color: var(--muted); }
 .delta-arrow { margin-right: 0.2rem; font-size: 0.75em; }
-.delta-rate { display: block; font-size: 0.6875rem; }
+.delta-rate { display: block; font-size: 0.75rem; }
 .delta-up { color: var(--up); font-weight: 700; }
 .delta-down { color: var(--down); font-weight: 700; }
 
@@ -246,13 +246,13 @@ main.wrap { padding: 1rem 0 2.5rem; }
   background: var(--ink);
   box-shadow: 0 0 0 2px #fff;
 }
-.range-ends { display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--muted); }
+.range-ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
 
 .badge {
   justify-self: start;
   padding: 0.1rem 0.45rem;
   border-radius: 2px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -274,7 +274,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
   background: radial-gradient(circle at 0.95rem 50%, #fff 0 0.28rem, transparent 0.31rem), var(--tag);
   clip-path: polygon(0.7rem 0, 100% 0, 100% 100%, 0.7rem 100%, 0 50%);
 }
-.tag-label { font-size: 0.6875rem; font-weight: 700; }
+.tag-label { font-size: 0.75rem; font-weight: 700; }
 .tag-price { font-family: var(--dots); font-size: 1.75rem; line-height: 1.15; }
 .tag-price small { font-size: 0.875rem; margin-left: 2px; }
 .detail-delta { display: flex; align-items: baseline; gap: 0.5rem; }
@@ -304,7 +304,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 .stats div:first-child { border-left: 0; padding-left: 0; }
 .stats dt { font-size: 0.75rem; color: var(--muted); }
 .stats dd { font-family: var(--dots); font-size: 1.0625rem; white-space: nowrap; }
-.stats dd small { display: block; font-family: "BIZ UDPGothic", sans-serif; font-size: 0.6875rem; color: var(--muted); }
+.stats dd small { display: block; font-family: "BIZ UDPGothic", sans-serif; font-size: 0.75rem; color: var(--muted); }
 
 .detail h3 { margin: 1.4rem 0 0.4rem; font-size: 0.9375rem; }
 .table-wrap { overflow-x: auto; }
@@ -317,7 +317,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 .shops .is-cheapest th, .shops .is-cheapest td { background: var(--tag-pale); font-weight: 700; }
 .shops .is-cheapest th { padding-left: 0.5rem; }
 .shops .is-out th, .shops .is-out td { color: var(--muted); }
-.mark { margin-left: 0.5rem; padding: 0 0.35rem; background: var(--tag); font-size: 0.6875rem; }
+.mark { margin-left: 0.5rem; padding: 0 0.35rem; background: var(--tag); font-size: 0.75rem; }
 .is-up { color: var(--up); font-weight: 700; }
 .is-down { color: var(--down); font-weight: 700; }
 .table-note { margin-top: 0.35rem; font-size: 0.75rem; color: var(--muted); }
