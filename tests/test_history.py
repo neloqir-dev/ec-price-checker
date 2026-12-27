@@ -1,3 +1,5 @@
+import csv
+
 from price_checker.history import (
     FIELDS,
     Record,
@@ -66,3 +68,15 @@ def test_rerun_on_same_day_compares_with_previous_day():
     history = [rec("2026-01-01", 1000), rec("2026-01-02", 900)]
     changes = detect_changes(history, [rec("2026-01-02", 900)])
     assert [(c.kind, c.price_diff) for c in changes] == [("price_down", -100)]
+
+
+def test_text_that_looks_like_a_formula_is_neutralized_in_the_csv(tmp_path):
+    path = tmp_path / "history.csv"
+    names = ['=HYPERLINK("http://x.example","店")', "+81店", "-店", "@店", "\t=1+1", "普通の店", "-200"]
+    records = [Record(f"2026-01-0{i}", "p1", name, 1000, True, name, "") for i, name in enumerate(names, start=1)]
+    write_history(path, records)
+
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        cells = [row["店舗名"] for row in csv.DictReader(f)]
+    assert cells == ["'" + name for name in names[:5]] + ["普通の店", "-200"]
+    assert read_history(path) == records  # 読み戻すと、元の文字のまま

@@ -31,6 +31,9 @@ body {
   font-size: 0.9375rem;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
+  /* 文の最後の行に1〜2字だけ落ちないようにする(知らないブラウザでは無視される) */
+  text-wrap: pretty;
+  word-break: auto-phrase;
 }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -144,7 +147,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 .search { flex: 1 1 14rem; }
 .search input {
   width: 100%;
-  height: 2.5rem;
+  height: 2.75rem;
   padding: 0 0.8rem;
   border: 1px solid var(--muted);
   border-radius: 2px;
@@ -152,7 +155,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 }
 .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .chip {
-  height: 2.5rem;
+  height: 2.75rem;
   padding: 0 0.8rem;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -165,7 +168,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 .chip[aria-pressed="true"] .chip-count { color: var(--lamp); }
 .sort { display: flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; white-space: nowrap; }
 .sort select {
-  height: 2.5rem;
+  height: 2.75rem;
   padding: 0 0.5rem;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -174,7 +177,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 .button {
   display: inline-flex;
   align-items: center;
-  height: 2.5rem;
+  height: 2.75rem;
   padding: 0 0.9rem;
   border: 1px solid var(--ink);
   border-radius: 2px;
@@ -228,7 +231,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 
 /* 前回からの動き。色だけに頼らず、矢印と数字でも伝える */
 .delta { font-size: 0.8125rem; text-align: right; white-space: nowrap; color: var(--muted); }
-.delta-arrow { margin-right: 0.2rem; font-size: 0.75em; }
+.delta-arrow { margin-right: 0.2rem; font-size: 0.75rem; }
 .delta-rate { display: block; font-size: 0.75rem; }
 .delta-up { color: var(--up); font-weight: 700; }
 .delta-down { color: var(--down); font-weight: 700; }
@@ -285,6 +288,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 /* 期間は、選択の箱ではなく、並んだボタンで切りかえる */
 .period { display: inline-flex; margin-top: 1rem; border: 1px solid var(--ink); border-radius: 2px; }
 .period button {
+  position: relative;
   height: 2rem;
   padding: 0 0.9rem;
   border: 0;
@@ -293,10 +297,13 @@ main.wrap { padding: 1rem 0 2.5rem; }
   font-size: 0.8125rem;
   cursor: pointer;
 }
+/* 見た目の高さは32pxのまま、押せる範囲を上下に広げて44pxにする */
+.period button::after { content: ""; position: absolute; inset: -7px 0; }
 .period button:first-child { border-left: 0; }
 .period button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 700; }
 
 .chart-box { position: relative; height: 13.5rem; margin-top: 0.6rem; }
+.chart-missing { padding: 1rem; background: var(--shade); color: var(--muted); }
 .chart-note { margin-top: 0.35rem; font-size: 0.75rem; color: var(--muted); }
 
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 1rem; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
@@ -323,7 +330,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
 .table-note { margin-top: 0.35rem; font-size: 0.75rem; color: var(--muted); }
 .more {
   margin-top: 0.5rem;
-  height: 2.25rem;
+  height: 2.75rem;
   padding: 0 0.8rem;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -345,7 +352,7 @@ main.wrap { padding: 1rem 0 2.5rem; }
   overflow-wrap: anywhere;
 }
 .detail-link { margin-top: 1rem; font-size: 0.875rem; }
-.detail-link a { color: var(--down); }
+.detail-link a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--down); }
 
 .site-footer { background: var(--ink); color: #b8c2d6; padding: 1.25rem 0; font-size: 0.8125rem; }
 .site-footer a { color: #fff; }
@@ -384,6 +391,13 @@ main.wrap { padding: 1rem 0 2.5rem; }
   .sort select { flex: 1; min-width: 0; }
   .detail table { font-size: 0.8125rem; }
   .detail th, .detail td { padding: 0.25rem 0.4rem; }
+}
+
+/* いちばん狭い画面でも、表の右はし(在庫)まで見えるようにする */
+@media (max-width: 24rem) {
+  .detail table { font-size: 0.75rem; }
+  .detail th, .detail td { padding: 0.25rem 0.2rem; }
+  .shops .mark { display: block; width: fit-content; margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

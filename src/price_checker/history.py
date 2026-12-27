@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,6 +11,20 @@ from pathlib import Path
 FIELDS = ["日付", "商品ID", "商品名", "価格", "在庫", "店舗名", "商品URL"]
 IN_STOCK = "あり"
 OUT_OF_STOCK = "なし"
+
+# 表計算ソフトで開いたときに「式」として動く書き出し。数として正しい値(-200 など)は除く
+_FORMULA_START = re.compile(r"[=+\-@\t\r\n]")
+_NUMBER = re.compile(r"[+-]?\d+(\.\d+)?", re.ASCII)
+
+
+def escape_cell(text: str) -> str:
+    """式として動く文字の先頭に ' を付ける。"""
+    return "'" + text if _FORMULA_START.match(text) and not _NUMBER.fullmatch(text) else text
+
+
+def unescape_cell(text: str) -> str:
+    """escape_cell で付けた ' を外す(画面や通知には、元の文字を出す)。"""
+    return text[1:] if text[:1] == "'" and _FORMULA_START.match(text[1:]) else text
 
 
 @dataclass(frozen=True)
@@ -26,11 +41,11 @@ class Record:
         return {
             "日付": self.date,
             "商品ID": self.product_id,
-            "商品名": self.product_name,
+            "商品名": escape_cell(self.product_name),
             "価格": str(self.price),
             "在庫": IN_STOCK if self.in_stock else OUT_OF_STOCK,
-            "店舗名": self.shop_name,
-            "商品URL": self.url,
+            "店舗名": escape_cell(self.shop_name),
+            "商品URL": escape_cell(self.url),
         }
 
     @classmethod
@@ -38,11 +53,11 @@ class Record:
         return cls(
             date=row["日付"],
             product_id=row["商品ID"],
-            product_name=row["商品名"],
+            product_name=unescape_cell(row["商品名"]),
             price=int(row["価格"]),
             in_stock=row["在庫"] == IN_STOCK,
-            shop_name=row.get("店舗名", ""),
-            url=row.get("商品URL", ""),
+            shop_name=unescape_cell(row.get("店舗名", "")),
+            url=unescape_cell(row.get("商品URL", "")),
         )
 
 

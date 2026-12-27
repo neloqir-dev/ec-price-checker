@@ -84,12 +84,12 @@ function rectangle_(rows) {
   });
 }
 
-/** 数は数のまま、文字は「式」として実行されない形にする(= + - @ で始まる文字には ' を付ける)。 */
+/** 数は数のまま、文字は「式」として実行されない形にする(= + - @ やタブ・改行で始まる文字には ' を付ける)。 */
 function cell_(value) {
   if (value === null || value === undefined) return "";
   if (typeof value === "number") return isFinite(value) ? value : "";
   var text = String(value);
-  return /^[=+\-@]/.test(text) ? "'" + text : text;
+  return /^[=+\-@\t\r\n]/.test(text) ? "'" + text : text;
 }
 
 function json_(data) {

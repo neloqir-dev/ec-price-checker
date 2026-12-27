@@ -1,4 +1,5 @@
 import urllib.error
+from pathlib import Path
 
 import pytest
 
@@ -99,3 +100,8 @@ def test_html_response_is_explained(monkeypatch):
     monkeypatch.setattr(sheets.urllib.request, "urlopen", lambda request, timeout: Response())
     with pytest.raises(SheetError, match="公開の設定"):
         sheets.http_post_json("https://script.example/exec", {"token": "T", "tabs": []})
+
+
+def test_row_limit_matches_the_receiver():
+    source = Path("gas/sheet_writer.js").read_text(encoding="utf-8")
+    assert f"var MAX_ROWS = {sheets.MAX_ROWS};" in source

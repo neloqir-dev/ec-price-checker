@@ -32,6 +32,11 @@ def products() -> list[Product]:
     return [product for product, _ in CATALOG]
 
 
+def is_sample(record: Record) -> bool:
+    """この作品が作ったサンプルの行か。"""
+    return record.product_name.startswith("【サンプル】") and any(p.id == record.product_id for p, _ in CATALOG)
+
+
 def _base_price(product_id: str) -> int:
     for product, base in CATALOG:
         if product.id == product_id:

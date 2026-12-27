@@ -267,6 +267,9 @@
     var canvas = $("chart");
     canvas.setAttribute("aria-label", product.name + " の価格の推移。" + shortDate(records[0].date) + " から " +
       shortDate(records[records.length - 1].date) + " まで。最安 " + num(s.min) + "円、最高 " + num(s.max) + "円、平均 " + num(s.average) + "円。");
+    // グラフの部品(外から読む)が届かなかったときは、空の枠ではなく、その事を書く
+    canvas.hidden = !window.Chart;
+    $("chart-missing").hidden = !!window.Chart;
     if (!window.Chart) return;
     var css = getComputedStyle(document.documentElement);
     var ink = css.getPropertyValue("--ink").trim();
@@ -395,8 +398,8 @@
     getJson("data/meta.json"),
     getJson("data/shops.json")
   ]).then(function (results) {
-    state.products = Logic.groupByProduct(Logic.toRecords(results[0]));
     state.meta = results[1] || {};
+    state.products = Logic.watchedOnly(Logic.groupByProduct(Logic.toRecords(results[0])), state.meta.watched);
     state.shops = (results[2] && results[2].products) || {};
     if (!state.products.length) {
       $("updated").textContent = "";

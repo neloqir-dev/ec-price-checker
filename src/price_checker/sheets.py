@@ -19,6 +19,7 @@ from .retry import call_with_retry, describe_error
 log = logging.getLogger(__name__)
 
 USER_AGENT = "ec-price-checker/1.0"
+MAX_ROWS = 20000  # 1枚に書ける行数(見出しを含む)。受け口(gas/sheet_writer.js)の上限と同じ
 NAME_LIMIT = 90  # シート名の長さの上限(Googleの上限は100文字)
 
 
@@ -35,7 +36,7 @@ def safe_cell(value):
     if isinstance(value, (int, float)):
         return value
     text = str(value)
-    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r", "\n") else text
 
 
 def clean_name(name: str) -> str:

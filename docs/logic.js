@@ -34,6 +34,9 @@
     return rows;
   }
 
+  // CSVでは、式として動く文字の先頭に ' を付けてある(history.py)。画面では元の文字に戻す
+  function plain(text) { return /^'[=+\-@\t\r\n]/.test(text || "") ? text.slice(1) : text; }
+
   function toRecords(text) {
     var rows = parseCsv(text.replace(/^﻿/, ""));
     var head = rows.shift() || [];
@@ -43,17 +46,17 @@
       return {
         date: r[col["日付"]],
         id: r[col["商品ID"]],
-        name: r[col["商品名"]],
+        name: plain(r[col["商品名"]]),
         price: Number(r[col["価格"]]),
         inStock: r[col["在庫"]] === "あり",
-        shop: r[col["店舗名"]] || "",
-        url: r[col["商品URL"]] || ""
+        shop: plain(r[col["店舗名"]]) || "",
+        url: plain(r[col["商品URL"]]) || ""
       };
     });
   }
 
   function groupByProduct(records) {
-    var map = {};
+    var map = Object.create(null); // 商品IDが "constructor" などでも、もとからある名前とぶつからない
     var order = [];
     records.forEach(function (r) {
       if (!map[r.id]) { map[r.id] = []; order.push(r.id); }
@@ -77,15 +80,28 @@
 
   function moved(product) { return product.diff !== 0 || product.stockChanged; }
 
-  // 期間(日数)で切った履歴。0 はすべて
-  function view(product, period) {
-    return period ? product.history.slice(-period) : product.history;
+  // 設定ファイルから外した商品を除く(履歴のCSVには残っている)。一覧が書かれていない古い記録では、すべて出す
+  function watchedOnly(products, watched) {
+    if (!Array.isArray(watched)) return products;
+    return products.filter(function (p) { return watched.indexOf(p.id) !== -1; });
   }
 
-  // 期間内の、現在・最安・最高・平均。最安と最高は、最後にその値段だった日を添える
+  // 最後の記録から数えて、期間(日数)に入る履歴。記録のない日があっても、日付で切る。0 はすべて
+  function view(product, period) {
+    if (!period) return product.history;
+    var from = new Date(product.latest.date + "T00:00:00Z");
+    from.setUTCDate(from.getUTCDate() - period + 1);
+    var first = from.toISOString().slice(0, 10);
+    return product.history.filter(function (r) { return r.date >= first; });
+  }
+
+  // 期間内の、現在・最安・最高・平均。最安と最高は、最後にその値段だった日を添える。
+  // 最安・最高・平均は、買えた日(在庫あり)だけで出す。1日も買えなかったときは、すべての日で出す
   function stats(records) {
-    var min = records[0], max = records[0], sum = 0;
-    records.forEach(function (r) {
+    var available = records.filter(function (r) { return r.inStock; });
+    if (!available.length) available = records;
+    var min = available[0], max = available[0], sum = 0;
+    available.forEach(function (r) {
       if (r.price <= min.price) min = r;
       if (r.price >= max.price) max = r;
       sum += r.price;
@@ -95,9 +111,9 @@
       current: current.price,
       min: min.price, minDate: min.date,
       max: max.price, maxDate: max.date,
-      average: Math.round(sum / records.length),
-      // 最安を0、最高を1としたときの、今の値段の位置(幅がなければ真ん中)
-      position: max.price === min.price ? 0.5 : (current.price - min.price) / (max.price - min.price)
+      average: Math.round(sum / available.length),
+      // 最安を0、最高を1としたときの、今の値段の位置(幅がなければ真ん中。在庫切れの日の値段が幅の外なら、端に置く)
+      position: max.price === min.price ? 0.5 : Math.min(1, Math.max(0, (current.price - min.price) / (max.price - min.price)))
     };
   }
 
@@ -190,7 +206,7 @@
     }
     if (product.diff === 0) return null;
     return (product.diff < 0 ? "▼ 値下げ " : "▲ 値上げ ") + product.name + ":" + yen(before.price) + " → " +
-      yen(now.price) + "(" + (product.diff > 0 ? "+" : "-") + yen(Math.abs(product.diff)) + ")" + shop;
+      yen(now.price) + "(" + (product.diff > 0 ? "+" : "-") + yen(Math.abs(product.diff)) + ")" + shop + (now.inStock ? "" : " ※在庫切れのまま");
   }
 
   return {
@@ -198,6 +214,7 @@
     toRecords: toRecords,
     groupByProduct: groupByProduct,
     moved: moved,
+    watchedOnly: watchedOnly,
     view: view,
     stats: stats,
     changeDays: changeDays,

@@ -3,7 +3,7 @@ import urllib.error
 
 from price_checker import main as app
 from price_checker.config import Product
-from price_checker.history import read_history
+from price_checker.history import Record, read_history
 from price_checker.yahoo import NoOfferError, Offer
 
 
@@ -150,3 +150,81 @@ def test_shop_prices_of_a_failed_product_keep_the_previous_ones(tmp_path):
     app.write_shops(tmp_path / "shops.json", "2026-01-02", {"b": [{"shop": "B店", "price": 200, "in_stock": True, "url": ""}]})
     products = json.loads((tmp_path / "shops.json").read_text(encoding="utf-8"))["products"]
     assert products["a"]["date"] == "2026-01-01" and products["b"]["date"] == "2026-01-02"
+
+
+def use_yahoo(tmp_path, monkeypatch, ids=("a",)):
+    """本物のYahoo!の代わりに、決めた値段を返す。返り値の辞書で値段を変えられる。"""
+    price = {"value": 1000}
+    config = tmp_path / "products.toml"
+    config.write_text("".join(f'[[products]]\nid = "{i}"\nname = "商品{i}"\nkeyword = "x"\n' for i in ids), encoding="utf-8")
+    monkeypatch.setenv("YAHOO_APP_ID", "APPID")
+    for name in ("SLACK_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", "SHEETS_WEBHOOK_URL", "SITE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(app.yahoo, "fetch_offer", lambda product, app_id: Offer(price["value"], True, "店舗", ""))
+    monkeypatch.setattr(app.time, "sleep", lambda _: None)
+    return price
+
+
+def run_yahoo(tmp_path, date, *extra):
+    return app.main(
+        ["--config", str(tmp_path / "products.toml"), "--data-dir", str(tmp_path / "data"), "--date", date, *extra]
+    )
+
+
+def test_history_survives_a_missing_or_broken_meta_file(tmp_path, monkeypatch):
+    use_yahoo(tmp_path, monkeypatch)
+    meta = tmp_path / "data" / "meta.json"
+    run_yahoo(tmp_path, "2026-01-01")
+    meta.unlink()
+    assert run_yahoo(tmp_path, "2026-01-02") == 0
+    meta.write_text("{こわれた", encoding="utf-8")
+    assert run_yahoo(tmp_path, "2026-01-03") == 0
+    assert [r.date for r in read_history(tmp_path / "data" / "history.csv")] == ["2026-01-01", "2026-01-02", "2026-01-03"]
+
+
+def test_sample_run_never_overwrites_real_history(tmp_path, monkeypatch):
+    use_yahoo(tmp_path, monkeypatch)
+    run_yahoo(tmp_path, "2026-01-01")
+    before = {p.name: p.read_bytes() for p in (tmp_path / "data").iterdir()}
+    code = app.main(["--source", "sample", "--data-dir", str(tmp_path / "data"), "--date", "2026-01-02", "--dry-run"])
+    assert code == 1
+    assert {p.name: p.read_bytes() for p in (tmp_path / "data").iterdir()} == before
+
+
+def test_same_change_is_announced_once_a_day(tmp_path, monkeypatch):
+    price = use_yahoo(tmp_path, monkeypatch)
+    sent, down = [], []
+    monkeypatch.setenv("SLACK_WEBHOOK_URL", "https://hooks.slack.example/x")
+    monkeypatch.setattr(app.notify, "send", lambda text, **_: (sent.append(text), list(down))[1])
+    run_yahoo(tmp_path, "2026-01-01")
+    price["value"] = 900
+    run_yahoo(tmp_path, "2026-01-02", "--dry-run")  # 確認だけの実行は「知らせた」に数えない
+    down.append("Slack")
+    run_yahoo(tmp_path, "2026-01-02")  # 送信に失敗したときも数えない
+    down.clear()
+    run_yahoo(tmp_path, "2026-01-02")
+    assert len(sent) == 2
+    run_yahoo(tmp_path, "2026-01-02")
+    assert len(sent) == 2  # 知らせ済み
+    price["value"] = 800
+    run_yahoo(tmp_path, "2026-01-02")
+    assert len(sent) == 3 and "800円" in sent[-1]  # 同じ日でも、新しい変動は知らせる
+
+
+def test_removed_product_leaves_the_latest_sheet_but_stays_in_history(tmp_path, monkeypatch):
+    use_yahoo(tmp_path, monkeypatch, ids=("a", "b"))
+    run_yahoo(tmp_path, "2026-01-01")
+    use_yahoo(tmp_path, monkeypatch, ids=("a",))
+    sent = capture_sheet(monkeypatch)
+    run_yahoo(tmp_path, "2026-01-02")
+    latest, history = sent[-1][1]["tabs"]
+    assert [row[0] for row in latest["rows"][1:]] == ["商品a"]
+    assert "商品b" in [row[1] for row in history["rows"]]
+    assert json.loads((tmp_path / "data" / "meta.json").read_text(encoding="utf-8"))["watched"] == ["a"]
+
+
+def test_long_history_is_trimmed_to_what_the_receiver_accepts():
+    records = [Record(f"{i:06d}", "a", "商品a", 1000, True) for i in range(20050)]
+    history = app.sheet_tabs(records, {"a"})[1]["rows"]
+    assert len(history) == 20000
+    assert history[1][0] == "000051" and history[-1][0] == "020049"  # 新しい方を残す

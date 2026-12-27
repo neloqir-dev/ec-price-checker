@@ -106,3 +106,35 @@ test("画面が使う部品が、ページにそろっている", () => {
     assert.ok(html.includes(`id="${id}"`), id);
   }
 });
+
+const rec = (date, price, inStock, id = "a") => ({ date, id, name: id, price, inStock, shop: "A店", url: "" });
+
+test("期間は、記録の数ではなく日付で切る", () => {
+  const product = Logic.groupByProduct(["2026-01-01", "2026-01-29", "2026-01-30", "2026-02-27", "2026-02-28"].map((d) => rec(d, 100, true)))[0];
+  assert.deepEqual(Logic.view(product, 30).map((r) => r.date), ["2026-01-30", "2026-02-27", "2026-02-28"]);
+});
+
+test("最安・最高・平均に、在庫切れの日の値段を入れない", () => {
+  const s = Logic.stats([rec("2026-01-01", 500, false), rec("2026-01-02", 1000, true), rec("2026-01-03", 1200, true), rec("2026-01-04", 400, false)]);
+  assert.deepEqual([s.current, s.min, s.max, s.average, s.position], [400, 1000, 1200, 1100, 0]);
+  assert.equal(Logic.stats([rec("2026-01-01", 500, false)]).min, 500); // 1日も買えなかったときは、すべての日で出す
+});
+
+test("商品IDが、JavaScriptにもとからある名前でも動く", () => {
+  assert.equal(Logic.groupByProduct([rec("2026-01-01", 100, true, "constructor")])[0].id, "constructor");
+});
+
+test("設定から外した商品は、一覧に出さない", () => {
+  assert.deepEqual(Logic.watchedOnly(products(), ["a", "c"]).map((p) => p.id), ["a", "c"]);
+  assert.equal(Logic.watchedOnly(products(), undefined).length, 3);
+});
+
+test("式として動かないように付けた ' は、画面では外す", () => {
+  const [r] = Logic.toRecords(csv(["2026-01-01,a,'@りんご,100,あり,'=A店,"]));
+  assert.deepEqual([r.name, r.shop], ["@りんご", "=A店"]);
+});
+
+test("在庫切れのまま値段が動いたときは、通知にそう書く", () => {
+  const p = Logic.groupByProduct([rec("2026-01-01", 1000, false), rec("2026-01-02", 800, false)])[0];
+  assert.equal(Logic.notifyLine(p), "▼ 値下げ a:1,000円 → 800円(-200円)/A店 ※在庫切れのまま");
+});

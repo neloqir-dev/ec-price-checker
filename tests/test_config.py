@@ -21,6 +21,7 @@ def test_parse_minimal_product():
         ({"id": "a", "name": "", "keyword": "x"}, "name"),
         ({"id": "a", "name": "x"}, "keyword か jan_code"),
         ({"id": "a", "name": "x", "jan_code": "49-00"}, "数字だけ"),
+        ({"id": "a", "name": "x", "jan_code": "４９００００００００００００"}, "半角の数字だけ"),
         ({"id": "a", "name": "x", "keyword": "x", "condition": "old"}, "condition"),
         ({"id": "a", "name": "x", "keyword": "x", "min_price": -1}, "min_price"),
     ],

@@ -50,7 +50,7 @@ def test_send_posts_to_both_services_with_their_formats():
     assert failed == []
     assert sent == [
         ("https://hooks.slack.example/x", {"text": "本文"}),
-        ("https://discord.example/y", {"content": "本文"}),
+        ("https://discord.example/y", {"content": "本文", "allowed_mentions": {"parse": []}}),
     ]
 
 
@@ -82,3 +82,22 @@ def test_failed_destination_is_reported_and_others_still_receive():
     )
     assert failed == ["Slack"]
     assert sent == ["https://discord.example/y"]
+
+
+def test_price_move_while_out_of_stock_says_so():
+    before = Record("2026-01-01", "p1", "コーヒー豆", 1000, False, "店舗A")
+    after = Record("2026-01-02", "p1", "コーヒー豆", 800, False, "店舗A")
+    line = build_message("2026-01-02", [Change("price_down", before, after)], []).splitlines()[1]
+    assert line == "▼ 値下げ コーヒー豆:1,000円 → 800円(-200円)/店舗A ※在庫切れのまま"
+
+
+def test_shop_names_cannot_call_everyone():
+    sent = []
+    send(
+        "店 @everyone <!channel> A&B",
+        slack_url="https://hooks.slack.example/x",
+        discord_url="https://discord.example/y",
+        post_json=lambda url, payload: sent.append(payload),
+    )
+    assert sent[0] == {"text": "店 @everyone &lt;!channel&gt; A&amp;B"}
+    assert sent[1]["allowed_mentions"] == {"parse": []}

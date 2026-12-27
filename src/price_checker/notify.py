@@ -15,6 +15,8 @@ log = logging.getLogger(__name__)
 DISCORD_LIMIT = 1900  # Discordは1通2,000文字まで
 USER_AGENT = "ec-price-checker/1.0"
 
+STILL_OUT_OF_STOCK = " ※在庫切れのまま"
+
 _LABELS = {
     "price_down": "▼ 値下げ",
     "price_up": "▲ 値上げ",
@@ -37,7 +39,7 @@ def format_change(change: Change) -> str:
         sign = "+" if diff > 0 else "-"
         return (
             f"{label} {name}:{yen(change.previous.price)} → {yen(change.current.price)}"
-            f"({sign}{yen(abs(diff))}){shop}"
+            f"({sign}{yen(abs(diff))}){shop}{'' if change.current.in_stock else STILL_OUT_OF_STOCK}"
         )
     if change.kind == "restocked" and change.price_diff != 0:
         return f"{label} {name}:{yen(change.current.price)}(前回 {yen(change.previous.price)}){shop}"
@@ -76,6 +78,11 @@ def http_post_json(url: str, payload: dict, timeout: float = 15.0) -> None:
         pass
 
 
+def escape_slack(text: str) -> str:
+    """Slackの決まりで < > & を置きかえる。店舗名などに <!channel> があっても、全員への呼び出しにならない。"""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def send(
     text: str,
     *,
@@ -87,10 +94,11 @@ def send(
     """登録されている宛先すべてに送る。送れなかった宛先の名前を返す。"""
     targets = []
     if slack_url:
-        targets.append(("Slack", slack_url, {"text": text}))
+        targets.append(("Slack", slack_url, {"text": escape_slack(text)}))
     if discord_url:
         content = text if len(text) <= DISCORD_LIMIT else text[:DISCORD_LIMIT] + "\n…(以下省略)"
-        targets.append(("Discord", discord_url, {"content": content}))
+        # allowed_mentions を空にすると、本文に @everyone があっても呼び出しにならない
+        targets.append(("Discord", discord_url, {"content": content, "allowed_mentions": {"parse": []}}))
     if not targets:
         log.info("通知先が未登録のため、通知は送りません")
         return []

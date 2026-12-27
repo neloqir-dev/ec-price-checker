@@ -1,9 +1,12 @@
+import http.client
+import json
 import urllib.error
 import urllib.parse
 
 import pytest
 
 from price_checker.config import Product
+from price_checker.notify import http_post_json
 from price_checker.retry import call_with_retry, describe_error
 from price_checker.yahoo import NoOfferError, build_params, fetch_offer, pick_offer
 
@@ -127,3 +130,53 @@ def test_other_shops_keep_one_offer_per_shop_with_in_stock_first():
     ]
     assert pick_offer(hits).others == offers
     assert pick_offer(hits).shop_name == "B店"  # 記録する1件は、在庫ありの最安
+
+
+def test_looks_beyond_the_first_page_when_every_hit_is_out_of_stock():
+    seen, waits = [], []
+
+    def get_json(url):
+        seen.append(url)
+        if "in_stock=true" in url:
+            return {"hits": [hit(1500, shop="在庫のある店")]}
+        return {"hits": [hit(1000 + i, in_stock=False, shop=f"店{i}") for i in range(20)]}
+
+    offer = fetch_offer(Product(id="a", name="A", keyword="x"), "APPID", get_json=get_json, sleep=waits.append)
+    assert (offer.price, offer.in_stock, offer.shop_name) == (1500, True, "在庫のある店")
+    assert offer.others[0].shop_name == "在庫のある店"
+    assert len(seen) == 2 and waits == [1.5]  # 2回目の前にも間隔を空ける
+
+
+def test_asks_only_once_when_all_results_fit_or_something_is_in_stock():
+    for hits in ([hit(1000, in_stock=False)] * 19, [hit(1000, in_stock=False)] * 19 + [hit(1100)]):
+        seen = []
+
+        def get_json(url):
+            seen.append(url)
+            return {"hits": hits}
+
+        fetch_offer(Product(id="a", name="A", keyword="x"), "APPID", get_json=get_json, sleep=lambda _: None)
+        assert len(seen) == 1
+
+
+@pytest.mark.parametrize(
+    "error", [http.client.IncompleteRead(b"{"), json.JSONDecodeError("bad", "{", 1), http.client.BadStatusLine("x")]
+)
+def test_retry_when_the_response_was_cut_off(error):
+    calls = []
+
+    def cut_once():
+        calls.append(1)
+        if len(calls) == 1:
+            raise error
+        return "ok"
+
+    assert call_with_retry(cut_once, sleep=lambda _: None) == "ok"
+
+
+@pytest.mark.parametrize("url", ["https://127.0.0.1:9/services/SECRET PART", "127.0.0.1/services/SECRET"])
+def test_a_mistyped_webhook_url_is_not_written_to_the_log(url):
+    with pytest.raises(Exception) as caught:
+        http_post_json(url, {})  # 形が正しくないので、通信の前に止まる
+    assert "SECRET" not in describe_error(caught.value)
+    assert "URLの形" in describe_error(caught.value)

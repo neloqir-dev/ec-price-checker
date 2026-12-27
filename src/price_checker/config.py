@@ -56,8 +56,8 @@ def parse_products(data: dict) -> list[Product]:
             raise ConfigError(f"{where}: name(画面に出す商品名)を書いてください")
         if not keyword and not jan_code:
             raise ConfigError(f"{where}: keyword か jan_code のどちらかを書いてください")
-        if jan_code and not jan_code.isdigit():
-            raise ConfigError(f"{where}: jan_code は数字だけで書いてください")
+        if jan_code and not (jan_code.isascii() and jan_code.isdigit()):
+            raise ConfigError(f"{where}: jan_code は半角の数字だけで書いてください")
         if condition not in ("new", "used", "any"):
             raise ConfigError(f"{where}: condition は new / used / any のいずれかです")
         if min_price is not None and (not isinstance(min_price, int) or min_price < 0):
